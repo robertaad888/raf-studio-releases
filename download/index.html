@@ -1,0 +1,35 @@
+<!doctype html><html lang="ro"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RAF Studio – descărcare</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f4f0;--fg:#1c1b19;--mut:#6b655c;--line:#ddd7cd;--acc:#1c1b19;--accfg:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#151413;--fg:#eeeae3;--mut:#a39c90;--line:#34312c;--acc:#eeeae3;--accfg:#151413}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 Inter,system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;padding:16px}
+.c{max-width:440px;width:100%;text-align:center}img{height:44px;margin-bottom:28px}
+h1{font-size:22px;font-weight:600;margin:0 0 6px}p{color:var(--mut);margin:0 0 24px}
+button{background:var(--acc);color:var(--accfg);border:0;border-radius:6px;padding:14px 22px;font:600 15px Inter,sans-serif;cursor:pointer;width:100%}
+button:disabled{opacity:.6;cursor:default}.bar{height:4px;background:var(--line);border-radius:2px;margin-top:16px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--fg);transition:width .2s}small{display:block;color:var(--mut);margin-top:14px;font-size:13px}
+</style></head><body><div class="c">
+<img src="../portal/raf-logo.png" alt="RAF Architecture">
+<h1>RAF Studio pentru Windows</h1><p id="v">Se încarcă versiunea…</p>
+<button id="b" disabled>Descarcă</button><div class="bar"><i id="p"></i></div>
+<small id="s">După instalare, aplicația se actualizează singură.</small></div>
+<script>
+const B='https://cmnteyobyluzehbovihw.supabase.co/storage/v1/object/public/releases/';
+let m;const b=document.getElementById('b'),s=document.getElementById('s'),p=document.getElementById('p');
+fetch(B+'update.json',{cache:'no-store'}).then(r=>r.json()).then(j=>{m=j;
+ document.getElementById('v').textContent='Versiunea '+j.version+' · '+(j.size/1048576).toFixed(0)+' MB';b.disabled=false;})
+ .catch(()=>{document.getElementById('v').textContent='Nu pot citi versiunea. Reîncearcă mai târziu.'});
+b.onclick=async()=>{b.disabled=true;b.textContent='Se descarcă…';try{
+ const parts=[];let got=0;
+ for(const n of m.parts){const r=await fetch(B+n);if(!r.ok)throw 0;const rd=r.body.getReader();const ch=[];
+  for(;;){const {done,value}=await rd.read();if(done)break;ch.push(value);got+=value.length;p.style.width=(got/m.size*100)+'%';}
+  parts.push(new Blob(ch));}
+ const blob=new Blob(parts,{type:'application/octet-stream'});
+ const h=await crypto.subtle.digest('SHA-512',await blob.arrayBuffer());
+ if(btoa(String.fromCharCode(...new Uint8Array(h)))!==m.sha512)throw 1;
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='RAF-Studio-Setup-'+m.version+'.exe';a.click();
+ b.textContent='Descărcat';s.textContent='Deschide fișierul .exe din Descărcări. Dacă Windows afișează „Windows a protejat PC-ul”, apasă „Mai multe informații” → „Rulează oricum”.';
+}catch(e){b.disabled=false;b.textContent='Reîncearcă';s.textContent=e===1?'Fișierul descărcat nu e complet. Reîncearcă.':'Descărcarea a eșuat. Verifică internetul și reîncearcă.';}};
+</script></body></html>
